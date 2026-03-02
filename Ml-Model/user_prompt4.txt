@@ -1,0 +1,30 @@
+Okay, here is what's happening. The Target 1 is often labeled as "disease" but the features correlating with Target 1 are:
+- younger age
+- females
+- higher max heart rate
+- LESS exercise induced angina
+- LESS ST depression (oldpeak)
+- higher chest pain (where cp=0 is typical angina which is actually very pathognomonic). In the Cleveland dataset:
+0: typical angina (usually actually means they have disease... wait, 0 is asymptomatic? Usually 1: typical, 2: atypical, 3: non-anginal, 4: asymptomatic. If it's shifted to 0-3... let's check Kaggle:
+cp: chest pain type (0 = typical angina, 1 = atypical angina, 2 = non-anginal pain, 3 = asymptomatic).
+HOWEVER, if target=1 means they have disease, they should have MORE typical angina, MORE exang!
+Wait, if it's "0 = disease, 1 = no disease", that matches perfectly!
+Target 0:
+- older
+- more males
+- low max HR
+- MORE exercise induced angina (exang = 1)
+- MORE ST depression (oldpeak higher)
+- typical angina (cp=0 is typical angina).
+This confirms Target 0 = HAS HEART DISEASE (High Risk), Target 1 = NO HEART DISEASE (Low Risk) in this specific formulation of the dataset that the user built!
+If the user's `predict.py` says:
+```python
+    return {
+        "prediction": int(prediction),
+        "probability": round(float(probability), 4),
+        "risk_level": "High" if prediction == 1 else "Low"
+    }
+```
+They mapped 1 to "High"!
+This is exactly the bug. If 0 is actually the "High Risk" (presence of disease) class, then we should return "High Risk" when prediction == 0, and "probability" of high risk should be `model.predict_proba(scaled_input)[0][0]`!
+Let's fix this in `predict.py` and `models.py`.

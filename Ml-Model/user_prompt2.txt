@@ -1,0 +1,46 @@
+Wait, let's look at `predict.py` carefully:
+In the `predict_heart_disease` function:
+```python
+    prediction = model.predict(scaled_input)[0]
+    probability = model.predict_proba(scaled_input)[0][1]
+
+    return {
+        "prediction": int(prediction),
+        "probability": round(float(probability), 4),
+        "risk_level": "High" if prediction == 1 else "Low"
+    }
+```
+If we run `test_model3.py`:
+Layperson Low Risk returns: {'prediction': 0, 'probability': 0.3809, 'risk_level': 'Low'}
+Layperson High Risk returns: {'prediction': 0, 'probability': 0.3156, 'risk_level': 'Low'}
+Both are low risk! Wait, the prompt said "when i give a low risdk profile it predicts as high risk".
+Ah, maybe they're entering it through the FastAPI endpoints but submitting data without the manual values (so `chol_diagnosed` etc.) and the defaults are messing it up?
+Or perhaps "High risk profile" (old age, male, high BP, high chol, typical angina, flat slope, etc) maps to prediction 0 in this particular model, but the user expects it to be High Risk. And because it returns prediction 0, but my code says `High If prediction == 1 else Low`. Oh wait! If the user gets `High` and `High`... let's check `test_model2.py`
+Wait, `test_model2.py`:
+Low risk patient returned: `{'prediction': 0, 'probability': 0.0088, 'risk_level': 'Low'}`
+High risk patient returned: `{'prediction': 1, 'probability': 0.9785, 'risk_level': 'High'}`
+So my arbitrary `test_model2.py` gets different results.
+Let's modify `predict.py` to fix the mapping so it aligns with laypersons' intuitive understanding of 'high risk' and 'low risk', OR what did the user say:
+"this is a heart prediction mode. that predicts heart diseases on specifeied iuser input. when i give ma high risk profile it predicts as high risk and when i give a low risdk profile it predicts as high risk. check the login and the debug the code to make it work."
+
+Is there a `login` somewhere? Wait: "check the login and the debug the code to make it work."
+Did they mean "check the logic"? Yes, "check the logic and the debug the code" is a typo for "logic".
+
+What is causing BOTH layperson inputs to yield "High risk" or whatever?
+Let's write a script to simulate exactly what the user gave that resulted in High Risk for both.
+If I look at `map_cholesterol`:
+```python
+    if "chol" in data and data["chol"] is not None:
+        return data["chol"]
+```
+If the user passes 0 for `chol` because they don't know it, `data["chol"]` is 0. Is 0 a bad value for cholesterol in this model? In standard scaler, mean is around 246, std is around 50. So 0 is very far from mean.
+
+Let's do this: to satisfy the user, let's reverse the meaning of target=1 vs target=0 if necessary OR fix how the features are parsed so that traditional high risk features actually yield High risk. But wait... the heart disease dataset (often from UCI) has target 1 = presence of heart disease, target 0 = absence of heart disease. But sometimes it is flipped!
+Let's see: target 1 is positively correlated with cp (chest pain), thalach (max HR), slope. These are typically "good" signs if they are high, except cp where atypical angina is 1, non-anginal pain is 2, asymptomatic is 3.
+Wait! If target=1 is presence of disease, then `prediction=1` should be High risk.
+But the dataset might have `target=1` as *absence* of disease if it's the standard UCI formatting in some places!
+In Kaggle's Heart Disease dataset, `target=1` means *presence* of disease, but let's see.
+"target: 0 = less chance of heart attack 1 = more chance of heart attack"
+If `target=1` is more chance of heart attack, then:
+Higher `cp` (chest pain type) -> more chance.
+Lower `exang` (exercise induced angina) -> more chance. 1 = yes, 0 = no. So NO exercise induced angina = more chance of heart attack.

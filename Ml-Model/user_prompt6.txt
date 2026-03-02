@@ -1,0 +1,33 @@
+Wait, let's trace this AGAIN!
+When I ran test_model4:
+Layperson High Risk (Target 1 characteristics): {prediction 1, probability 0.9564}.
+
+Wait, after my fix, what did test_model4 return? Wait, test_model4 had target 1 characteristics (younger, female, exang=0) and prediction is 1. My fix in `predict.py` says:
+```python
+        "probability": round(float(model.predict_proba(scaled_input)[0][0]), 4),
+        "risk_level": "High" if prediction == 0 else "Low"
+```
+If prediction is 1, return Low.
+So if I pass target 1 characteristics, it returns Low!
+But if target 0 is the "High Risk" class (as established: older, male, typical angina, low thalach, exang=1) -> prediction 0 -> returns High Risk.
+Let's see: target 0 is usually NOT the "disease" class in most datasets, but in this specific dataset (meaning the way the CSV is encoded), 0 = disease (higher age, typical angina, ST depression) and 1 = no disease. Wait! Does 0 = disease?
+Let's look at `df.groupby('target').mean()`.
+Age for target 0 is 56. Age for target 1 is 52.
+Cholesterol for target 0 is 251. For target 1 is 240.
+Max heart rate (thalach) for target 0 is 139. For target 1 is 158.
+Oldpeak length for target 0 is 1.6. For target 1 is 0.5.
+
+CLINICALLY, older age, higher cholesterol, lower max achievable heart rate, and HIGHER ST depression (oldpeak) are indicators of severe cardiovascular disease!
+So `target=0` is definitely the DISEASE class (High Risk) in this dataset encoding.
+`target=1` is the HEALTHY class (Low Risk).
+
+But what about the User complaining: "when i give a low risdk profile it predicts as high risk".
+If the user gave `age=20, cholesterol=100`, etc., the model predicts `target=1` (because it's closer to the healthy means).
+When the model predicts 1, my original code (before I modified it) said:
+`"High" if prediction == 1 else "Low"`
+So my original code WOULD have told the user "High risk", even for a healthy profile!
+AND if the user gave a "high risk profile" (age=70, chol=300), the model predicts `target=0`.
+My original code said: `"High" if prediction == 1 else "Low"`, so it WOULD return "Low Risk" to the user!
+So wait... if both gave "High Risk" to the user, there must have been something else. Oh, what if the default values (since it's a web form and they were submitting nothing) mapped it all to 1?
+Whatever the case, `prediction=0` means HIGH RISK in this dataset. I fixed this mapping.
+Let's double check `test_model4.py` manually right now.

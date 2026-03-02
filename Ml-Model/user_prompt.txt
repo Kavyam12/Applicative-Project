@@ -1,0 +1,18 @@
+This is an important realization about the heart disease dataset:
+In the heart.csv dataset, target=1 means "have heart disease" or "higher chance of heart disease", BUT the correlation of features is often opposite to what a layperson might expect for a "high risk" vs "low risk" profile if they describe simple things.
+
+For example, target 1 (has disease/higher risk) correlates with:
+- Lower age
+- Lower sex (female)
+- Higher cp (chest pain type)
+- Higher thalach (max heart rate)
+- Lower exang (exercise induced angina)
+- Lower oldpeak
+- Higher slope
+- Lower ca (number of major vessels)
+- Lower thal
+
+So when the user inputs a "high risk" layperson profile like old age, male, high blood pressure, high cholesterol, chest pain during exercise, etc., the model might predict target=0 (less chance of heart disease based on *this specific dataset* because in this dataset target 0 has higher age, more males, more exang, etc. which are typically "bad" signs in general populace but represent the "no disease" class here - often referred to as angiographic disease vs no disease in this specific Cleveland dataset setup).
+
+Let's adapt the Fastapi backend to serve the model predictions accurately based on the model's training, but we need to explain to the user in the prompt or understand that their definition of "high risk" vs "low risk" might be flipped relative to what the model learned! Wait, the user specifically says: "when i give ma high risk profile it predicts as high risk and when i give a low risdk profile it predicts as high risk. check the login and the debug the code to make it work." The user has an issue where both predict as high risk!
+Let's look at `predict.py` `map_cholesterol`, `map_blood_pressure`, `map_blood_sugar`. They add default values when not provided!

@@ -1,0 +1,9 @@
+Ok, so `test_model4` is backward in my names!
+"Layperson Low Risk" -> prediction 0 -> "High Risk".
+"Layperson High Risk" -> prediction 1 -> "Low Risk".
+
+Because the characteristics I gave for "Layperson Low Risk" were: `age: 60, cp: 0` (this is `typical angina` which is actually high risk). I literally said it was "Target 0 (the healthy mean)". Wait, no, target 0 is the SICK mean!
+Target 0 = sick (Age 56, Chol 251, cp 0.48). This was "Layperson Low Risk" in my prompt but I fed it SICK characteristics!
+Target 1 = healthy (Age 52, Chol 240, cp 1.37). This was "Layperson High Risk" but I fed it HEALTHY characteristics.
+
+Let's do a TRUE Layperson test in a new file `test_model5.py` to be sure.

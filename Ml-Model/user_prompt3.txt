@@ -1,0 +1,3 @@
+So indeed! For this model, 1 = Low Risk and 0 = High Risk in the layman sense, based on classic clinical indicators (high age, high cp=3 typical angina, high trestbps, high chol, exang=1, oldpeak=3, etc. yields 0. low age, no cp=0, low trestbps, low chol, exang=0 yields 1).
+Wait, typical angina = 0 in kaggle dataset?
+Let's check `df.groupby('cp')['target'].mean()`.
